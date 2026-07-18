@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Irsownik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#171225;
+    --ink-2:#241a38;
+    --paper:#f7f0e4;
+    --paper-edge:#e9dcc4;
+    --coral:#ff5b4a;
+    --coral-deep:#e03d2c;
+    --gold:#f4b740;
+    --mint:#4fd1a5;
+    --line:rgba(247,240,228,.14);
+    --muted:#a99fc0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--ink);color:var(--paper)}
+  body{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    min-height:100vh;
+    background:
+      radial-gradient(120% 80% at 100% 0%, rgba(255,91,74,.10), transparent 55%),
+      radial-gradient(100% 70% at 0% 100%, rgba(79,209,165,.08), transparent 50%),
+      var(--ink);
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:920px;margin:0 auto}
+
+  /* header */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .stub{
+    height:48px;min-width:48px;padding:0 13px;flex:none;border-radius:8px;
+    background:var(--coral);position:relative;
+    display:grid;place-items:center;
+    box-shadow:0 6px 0 var(--coral-deep);
+  }
+  .stub::before,.stub::after{content:"";position:absolute;width:9px;height:9px;background:var(--ink);border-radius:50%}
+  .stub::before{left:-5px;top:50%;transform:translateY(-50%)}
+  .stub::after{right:-5px;top:50%;transform:translateY(-50%)}
+  .stub span{font-family:'Anton';font-size:23px;color:var(--ink);letter-spacing:1.5px;line-height:1}
+  .seal{width:64px;height:64px;flex:none;filter:drop-shadow(0 4px 7px rgba(0,0,0,.45))}
+  .seal svg{width:100%;height:100%;display:block}
+  h1{font-family:'Anton';font-size:clamp(26px,5vw,40px);letter-spacing:.5px;line-height:.95;text-transform:uppercase}
+  h1 em{font-style:normal;color:var(--coral)}
+  .tag{color:var(--muted);font-size:13px;margin-top:3px}
+  .pool{
+    text-align:right;font-family:'Space Mono';border:1px solid var(--line);
+    border-radius:12px;padding:10px 16px;background:rgba(247,240,228,.03)
+  }
+  .pool b{font-family:'Anton';font-size:30px;color:var(--gold);display:block;line-height:1}
+  .pool small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.5px}
+
+  /* stage */
+  .stage{
+    border:1px solid var(--line);border-radius:18px;
+    background:linear-gradient(180deg, var(--ink-2), rgba(23,18,37,.6));
+    padding:26px 22px;text-align:center;margin-bottom:22px;overflow:hidden;position:relative
+  }
+  .stage .eyebrow{color:var(--muted);text-transform:uppercase;letter-spacing:3px;font-size:11px;margin-bottom:10px}
+  .result{
+    font-family:'Anton';font-size:clamp(34px,8vw,64px);line-height:1;text-transform:uppercase;
+    min-height:1.1em;transition:transform .05s;letter-spacing:.5px;
+    word-break:break-word
+  }
+  .result.idle{color:var(--muted);opacity:.55;font-size:clamp(20px,4vw,30px)}
+  .result.win{color:var(--gold);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .result.spin{color:var(--paper)}
+  .subresult{color:var(--muted);font-size:13px;font-family:'Space Mono';margin-top:8px;min-height:18px}
+
+  .controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .btn{
+    font-family:'Space Grotesk';font-weight:700;font-size:15px;cursor:pointer;border:none;
+    border-radius:11px;padding:14px 26px;transition:transform .12s, box-shadow .12s, filter .12s
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn.primary{background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coral-deep)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.primary:disabled{background:#4a4258;box-shadow:0 5px 0 #322c40;color:var(--muted);cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--paper);border:1px solid var(--line)}
+  .btn.ghost:hover{background:rgba(247,240,228,.06)}
+
+  .toggles{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--muted)}
+  .tog{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .tog input{position:absolute;opacity:0;pointer-events:none}
+  .track{width:38px;height:22px;border-radius:20px;background:#3a3350;position:relative;transition:background .15s;flex:none}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--paper);transition:transform .15s}
+  .tog input:checked + .track{background:var(--mint)}
+  .tog input:checked + .track::after{transform:translateX(16px)}
+
+  /* add row */
+  .add{
+    display:grid;grid-template-columns:1fr 92px auto;gap:10px;margin-bottom:18px
+  }
+  .field{position:relative}
+  .field label{position:absolute;top:-8px;left:12px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--muted);background:var(--ink);padding:0 6px}
+  input[type=text],input[type=number]{
+    width:100%;font-family:'Space Grotesk';font-size:16px;color:var(--paper);
+    background:rgba(247,240,228,.04);border:1px solid var(--line);border-radius:11px;padding:14px 14px;outline:none
+  }
+  input:focus{border-color:var(--coral)}
+  input[type=number]{font-family:'Space Mono';text-align:center}
+  .add .btn{padding:14px 20px}
+  .paste-toggle{background:none;border:none;color:var(--gold);font-family:'Space Grotesk';font-size:13px;
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-bottom:18px;padding:0}
+  .paste-box{display:none;margin-bottom:18px}
+  .paste-box.open{display:block}
+  .paste-box textarea{
+    width:100%;min-height:110px;font-family:'Space Mono';font-size:14px;color:var(--paper);
+    background:rgba(247,240,228,.04);border:1px solid var(--line);border-radius:11px;padding:14px;outline:none;resize:vertical
+  }
+  .paste-box textarea:focus{border-color:var(--coral)}
+  .paste-actions{display:flex;gap:10px;margin-top:10px;align-items:center}
+  .paste-actions small{color:var(--muted);font-size:12px}
+
+  /* section headers */
+  .shead{display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px}
+  .shead h2{font-family:'Anton';font-size:15px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+  .shead .clear{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .shead .clear:hover{color:var(--coral)}
+
+  /* tickets list */
+  .list{display:grid;gap:10px}
+  .ticket{
+    display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;
+    background:var(--paper);color:var(--ink);border-radius:12px;padding:12px 14px 12px 18px;position:relative
+  }
+  .ticket::before,.ticket::after{content:"";position:absolute;width:14px;height:14px;background:var(--ink);border-radius:50%;top:50%;transform:translateY(-50%)}
+  .ticket::before{left:-7px}.ticket::after{right:-7px}
+  .ticket.won{outline:2px solid var(--gold);outline-offset:2px}
+  .ticket .who{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .ticket .name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prob{display:flex;align-items:center;gap:8px;font-family:'Space Mono';font-size:12px;color:#6b6280}
+  .bar{height:5px;width:120px;max-width:34vw;background:var(--paper-edge);border-radius:4px;overflow:hidden;flex:none}
+  .bar i{display:block;height:100%;background:var(--coral);border-radius:4px}
+  .count{display:flex;align-items:center;gap:6px}
+  .count .num{font-family:'Anton';font-size:22px;min-width:34px;text-align:center;color:var(--coral-deep)}
+  .count .lbl{font-size:10px;color:#6b6280;text-transform:uppercase;letter-spacing:1px}
+  .stepper{display:flex;flex-direction:column;gap:3px}
+  .stepper button{width:24px;height:20px;border:none;border-radius:5px;background:var(--paper-edge);color:var(--ink);cursor:pointer;font-weight:700;line-height:1;font-size:13px}
+  .stepper button:hover{background:var(--gold)}
+  .del{background:none;border:none;color:#b6a98c;cursor:pointer;font-size:20px;line-height:1;padding:4px 6px}
+  .del:hover{color:var(--coral-deep)}
+
+  .empty{text-align:center;color:var(--muted);padding:26px;border:1px dashed var(--line);border-radius:12px;font-size:14px}
+
+  /* winners */
+  .winners{display:flex;flex-wrap:wrap;gap:8px}
+  .wchip{background:rgba(244,183,64,.12);border:1px solid rgba(244,183,64,.4);color:var(--gold);
+    border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;font-family:'Space Grotesk'}
+  .wchip span{font-family:'Space Mono';opacity:.7;margin-right:6px}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px;font-family:'Space Mono'}
+
+  @media(max-width:560px){
+    .add{grid-template-columns:1fr 78px}
+    .add .btn{grid-column:1/-1}
+    .ticket{grid-template-columns:1fr auto;grid-template-areas:"who count" "prob prob"}
+    .ticket .who{grid-area:who}.count{grid-area:count}.del{grid-area:count}
+    .prob{grid-area:prob}.bar{max-width:none;width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="seal">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Godło IRS San Andreas">
+          <defs>
+            <path id="topArc" d="M24,100 A76,76 0 0,1 176,100"/>
+            <path id="botArc" d="M176,100 A76,76 0 0,1 24,100"/>
+            <path id="sealStar" d="M0,-6 L1.76,-1.85 L5.71,-1.85 L2.35,0.71 L3.53,4.85 L0,2.4 L-3.53,4.85 L-2.35,0.71 L-5.71,-1.85 L-1.76,-1.85 Z"/>
+          </defs>
+          <circle cx="100" cy="100" r="98" fill="#0e2a4a"/>
+          <circle cx="100" cy="100" r="98" fill="none" stroke="#f4b740" stroke-width="4"/>
+          <circle cx="100" cy="100" r="62" fill="none" stroke="#f4b740" stroke-width="2"/>
+          <text fill="#f4b740" font-family="Anton, sans-serif" font-size="15" letter-spacing="0.5">
+            <textPath href="#topArc" startOffset="50%" text-anchor="middle">INTERNAL REVENUE SERVICE</textPath>
+          </text>
+          <text fill="#f4b740" font-family="Anton, sans-serif" font-size="15" letter-spacing="2">
+            <textPath href="#botArc" startOffset="50%" text-anchor="middle">★ SAN ANDREAS ★</textPath>
+          </text>
+          <path d="M72,74 H128 V112 Q128,140 100,150 Q72,140 72,112 Z" fill="#0a1f38" stroke="#f4b740" stroke-width="3"/>
+          <use href="#sealStar" transform="translate(100,91)" fill="#f4b740"/>
+          <text x="100" y="130" fill="#f4b740" font-family="Anton, sans-serif" font-size="30" text-anchor="middle" letter-spacing="1">IRS</text>
+        </svg>
+      </div>
+      <div>
+        <h1>Irso<em>wnik</em></h1>
+        <div class="tag">Losowanie z wagami — kto ma 10 losów, ma 10× szans</div>
+      </div>
+    </div>
+    <div class="pool">
+      <b id="poolCount">0</b>
+      <small>losów w puli</small>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="eyebrow" id="stageEyebrow">Gotowe do losowania</div>
+    <div class="result idle" id="result">Dodaj uczestników i losuj</div>
+    <div class="subresult" id="subresult"></div>
+    <div class="controls">
+      <button class="btn primary" id="drawBtn" disabled>🎲 Losuj</button>
+      <button class="btn ghost" id="resetWinnersBtn" style="display:none">Losuj od nowa</button>
+    </div>
+    <div class="toggles">
+      <label class="tog">
+        <input type="checkbox" id="noRepeat" checked>
+        <span class="track"></span>
+        Nie losuj ponownie zwycięzcy
+      </label>
+    </div>
+  </div>
+
+  <div class="add">
+    <div class="field">
+      <label>Imię / nazwa</label>
+      <input type="text" id="nameInput" placeholder="np. Kasia" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Losy</label>
+      <input type="number" id="ticketInput" value="1" min="1" step="1">
+    </div>
+    <button class="btn primary" id="addBtn">Dodaj</button>
+  </div>
+
+  <button class="paste-toggle" id="pasteToggle">📋 Wklej całą listę na raz</button>
+  <div class="paste-box" id="pasteBox">
+    <textarea id="pasteArea" placeholder="Jedna osoba w linii. Liczbę losów podaj po przecinku, średniku lub spacji:&#10;&#10;Kasia, 10&#10;Tomek; 3&#10;Ania 1&#10;Marek   (bez liczby = 1 los)"></textarea>
+    <div class="paste-actions">
+      <button class="btn primary" id="pasteAddBtn">Wczytaj listę</button>
+      <button class="btn ghost" id="pasteClearBtn">Wyczyść pole</button>
+      <small>Istniejące osoby z tym samym imieniem dostaną dodane losy.</small>
+    </div>
+  </div>
+
+  <div class="shead">
+    <h2>Uczestnicy</h2>
+    <button class="clear" id="clearAllBtn">Usuń wszystkich</button>
+  </div>
+  <div class="list" id="list"></div>
+
+  <div id="winnersWrap" style="display:none">
+    <div class="shead"><h2>Wylosowani</h2></div>
+    <div class="winners" id="winners"></div>
+  </div>
+
+  <footer>Losowanie jest uczciwe i ważone — każdy los ma równą szansę.</footer>
+</div>
+
+<script>
+(function(){
+  let people = [];      // {id, name, tickets}
+  let winners = [];      // {id, name}
+  let spinning = false;
+  let uid = 1;
+
+  const $ = id => document.getElementById(id);
+  const listEl = $('list'), resultEl = $('result'), subEl = $('subresult'),
+        poolEl = $('poolCount'), drawBtn = $('drawBtn'), eyebrow = $('stageEyebrow'),
+        winnersWrap = $('winnersWrap'), winnersEl = $('winners'), resetWinnersBtn = $('resetWinnersBtn');
+
+  // ---- persistence (best effort) ----
+  async function save(){
+    try{ await window.storage.set('losownik-state', JSON.stringify({people, uid})); }catch(e){}
+  }
+  async function load(){
+    try{
+      const r = await window.storage.get('losownik-state');
+      if(r && r.value){ const d = JSON.parse(r.value); people = d.people||[]; uid = d.uid||1; }
+    }catch(e){}
+    render();
+  }
+
+  function totalTickets(pool){ return pool.reduce((s,p)=>s+p.tickets,0); }
+
+  function activePeople(){
+    if(!$('noRepeat').checked) return people.slice();
+    const won = new Set(winners.map(w=>w.id));
+    return people.filter(p=>!won.has(p.id));
+  }
+
+  function addPerson(name, tickets){
+    name = (name||'').trim();
+    tickets = Math.max(1, Math.floor(Number(tickets)||1));
+    if(!name) return false;
+    const existing = people.find(p=>p.name.toLowerCase()===name.toLowerCase());
+    if(existing){ existing.tickets += tickets; }
+    else { people.push({id:uid++, name, tickets}); }
+    return true;
+  }
+
+  function render(){
+    const total = totalTickets(people);
+    poolEl.textContent = total;
+
+    if(people.length===0){
+      listEl.innerHTML = '<div class="empty">Brak uczestników. Dodaj kogoś powyżej albo wklej gotową listę.</div>';
+    } else {
+      listEl.innerHTML = people.map(p=>{
+        const pct = total? (p.tickets/total*100) : 0;
+        const won = winners.some(w=>w.id===p.id);
+        return `<div class="ticket ${won?'won':''}">
+          <div class="who">
+            <div class="name">${esc(p.name)}${won?' 🏆':''}</div>
+            <div class="prob">
+              <div class="bar"><i style="width:${pct}%"></i></div>
+              ${pct.toFixed(1)}% szans
+            </div>
+          </div>
+          <div class="count">
+            <div class="stepper">
+              <button data-inc="${p.id}">+</button>
+              <button data-dec="${p.id}">−</button>
+            </div>
+            <div>
+              <div class="num">${p.tickets}</div>
+              <div class="lbl">${losText(p.tickets)}</div>
+            </div>
+          </div>
+          <button class="del" data-del="${p.id}" title="Usuń">×</button>
+        </div>`;
+      }).join('');
+    }
+
+    const canDraw = activePeople().length>0 && !spinning;
+    drawBtn.disabled = !canDraw;
+
+    // winners panel
+    if(winners.length){
+      winnersWrap.style.display='block';
+      resetWinnersBtn.style.display='inline-block';
+      winnersEl.innerHTML = winners.map((w,i)=>`<div class="wchip"><span>#${i+1}</span>${esc(w.name)}</div>`).join('');
+    } else {
+      winnersWrap.style.display='none';
+      resetWinnersBtn.style.display='none';
+    }
+
+    if(!spinning && activePeople().length===0 && people.length>0){
+      resultEl.className='result idle';
+      resultEl.textContent = 'Wszyscy już wylosowani';
+      eyebrow.textContent='Koniec puli';
+    }
+    save();
+  }
+
+  function losText(n){
+    const a = Math.abs(n)%100, b = n%10;
+    if(n===1) return 'los';
+    if(a>=12&&a<=14) return 'losów';
+    if(b>=2&&b<=4) return 'losy';
+    return 'losów';
+  }
+  function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+  // weighted pick
+  function pickWeighted(pool){
+    const total = totalTickets(pool);
+    let r = Math.random()*total;
+    for(const p of pool){ if(r < p.tickets) return p; r -= p.tickets; }
+    return pool[pool.length-1];
+  }
+
+  function draw(){
+    const pool = activePeople();
+    if(pool.length===0 || spinning) return;
+    spinning = true; drawBtn.disabled = true;
+    eyebrow.textContent = 'Losowanie...';
+    subEl.textContent = '';
+    resultEl.className = 'result spin';
+
+    const winner = pickWeighted(pool);
+    let ticks = 0;
+    const totalTicks = 22 + Math.floor(Math.random()*6);
+    let delay = 45;
+
+    function step(){
+      // show random weighted teaser names, weighted so it feels fair
+      const teaser = pickWeighted(pool);
+      resultEl.textContent = teaser.name;
+      ticks++;
+      if(ticks < totalTicks){
+        delay *= 1.13; // ease out
+        setTimeout(step, delay);
+      } else {
+        reveal(winner);
+      }
+    }
+    step();
+  }
+
+  function reveal(winner){
+    resultEl.className = 'result win';
+    resultEl.textContent = winner.name;
+    const total = totalTickets(activePeople());
+    const pct = (winner.tickets/total*100).toFixed(1);
+    subEl.textContent = `${winner.tickets} ${losText(winner.tickets)} • ${pct}% szans`;
+    eyebrow.textContent = '🎉 Zwycięzca';
+    winners.push({id:winner.id, name:winner.name});
+    spinning = false;
+    render();
+  }
+
+  // ---- events ----
+  $('addBtn').addEventListener('click', ()=>{
+    if(addPerson($('nameInput').value, $('ticketInput').value)){
+      $('nameInput').value=''; $('ticketInput').value='1'; $('nameInput').focus(); render();
+    }
+  });
+  $('nameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addBtn').click(); });
+  $('ticketInput').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addBtn').click(); });
+
+  listEl.addEventListener('click', e=>{
+    const t=e.target;
+    if(t.dataset.del){ const id=+t.dataset.del; people=people.filter(p=>p.id!==id); winners=winners.filter(w=>w.id!==id); render(); }
+    else if(t.dataset.inc){ const p=people.find(p=>p.id===+t.dataset.inc); if(p){p.tickets++;render();} }
+    else if(t.dataset.dec){ const p=people.find(p=>p.id===+t.dataset.dec); if(p&&p.tickets>1){p.tickets--;render();} }
+  });
+
+  drawBtn.addEventListener('click', draw);
+  resetWinnersBtn.addEventListener('click', ()=>{
+    winners=[]; resultEl.className='result idle'; resultEl.textContent='Dodaj uczestników i losuj';
+    subEl.textContent=''; eyebrow.textContent='Gotowe do losowania'; render();
+  });
+  $('noRepeat').addEventListener('change', render);
+
+  let clearArmed=false, clearTimer=null;
+  const clearBtn=$('clearAllBtn');
+  function disarmClear(){ clearArmed=false; clearTimeout(clearTimer); clearBtn.textContent='Usuń wszystkich'; clearBtn.style.color=''; }
+  clearBtn.addEventListener('click', ()=>{
+    if(!people.length) return;
+    if(!clearArmed){
+      clearArmed=true;
+      clearBtn.textContent='Na pewno? Kliknij ponownie';
+      clearBtn.style.color='var(--coral)';
+      clearTimer=setTimeout(disarmClear, 3000);
+    } else {
+      disarmClear();
+      people=[]; winners=[];
+      resultEl.className='result idle'; resultEl.textContent='Dodaj uczestników i losuj';
+      subEl.textContent=''; eyebrow.textContent='Gotowe do losowania';
+      render();
+    }
+  });
+
+  // paste
+  $('pasteToggle').addEventListener('click', ()=> $('pasteBox').classList.toggle('open'));
+  $('pasteClearBtn').addEventListener('click', ()=> $('pasteArea').value='');
+  $('pasteAddBtn').addEventListener('click', ()=>{
+    const lines = $('pasteArea').value.split('\n');
+    let added=0;
+    for(let line of lines){
+      line = line.trim(); if(!line) continue;
+      // capture trailing number after comma/semicolon/space/tab/dash
+      const m = line.match(/^(.*?)[\s,;:\-–—]+(\d+)\s*$/);
+      let name, cnt;
+      if(m){ name=m[1].trim(); cnt=parseInt(m[2],10); }
+      else { name=line; cnt=1; }
+      if(name){ addPerson(name, cnt); added++; }
+    }
+    if(added){ $('pasteArea').value=''; $('pasteBox').classList.remove('open'); render(); }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
